@@ -2,6 +2,7 @@ module
 
 public import Mathlib
 public import HcnRankRecords.HandCerts
+public import HcnRankRecords.Shape
 
 @[expose] public section
 

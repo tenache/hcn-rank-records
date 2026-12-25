@@ -97,7 +97,11 @@ at least as many ordered factorizations (so it is not a rank record):
 | 13 | 32,432,400 = 2⁴·3⁴·5²·7·11·13 | ordered factorizations | 19,958,400 = 2⁷·3⁴·5²·7·11 | 3,274,521,536 ≥ 893,108,448 |
 
 Together with 1, 4 and 36, this gives the eleven, which are all highly composite rank records
-(checked directly: `hcn_eleven`, `rankRecords_eleven`). ∎
+(`eleven_hcn_rankRecord`). To check that one of them beats every smaller number, on divisors
+and on `H`, only a few dozen smaller numbers are needed. Both counts depend only on the exponents,
+not on which primes carry them, and moving a larger exponent onto a smaller prime gives a smaller
+number with the same counts. So the first number to reach any value has exponents that go down
+along 2, 3, 5, 7, …; below 720 these are the numbers `2^a 3^b 5^c 7^d` with `a ≥ b ≥ c ≥ d`. ∎
 
 ## The final bosses (`HcnRankRecords.finalBoss_iff`)
 Start from the **highly useful numbers**: highly composite and highly nested, that is, with more
@@ -136,6 +140,7 @@ This does not need the full list of highly useful numbers, which is not known to
 ## Files
 - `HcnRankRecords/Basic.lean`: the definitions and Tool 1.
 - `HcnRankRecords/RankRecords.lean`, `RankFormula.lean`: `H`, Lemma A, Tool 2, and computing `H`.
+- `HcnRankRecords/Shape.lean`: only the shape of the exponents matters; the check of the eleven.
 - `HcnRankRecords/RankLemmaC.lean`: Lemma C, the test, Step 1, Step 2.
 - `HcnRankRecords/RankShort.lean`, `RankSmall.lean`, `RankHand.lean`, `HandCerts.lean`, `RankHandMain.lean`: Step 3 and the theorem.
 - `HcnRankRecords/FinalBoss.lean`: the final bosses.

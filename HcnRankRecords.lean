@@ -8,5 +8,6 @@ public import HcnRankRecords.RankLemmaC
 public import HcnRankRecords.RankShort
 public import HcnRankRecords.RankHand
 public import HcnRankRecords.HandCerts
+public import HcnRankRecords.Shape
 public import HcnRankRecords.RankHandMain
 public import HcnRankRecords.FinalBoss

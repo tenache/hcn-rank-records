@@ -33,7 +33,7 @@ The final bosses follow: a final boss is one of the eleven, so it is at most 720
 | --- | --- |
 | `Challenge.lean` | The definitions and the two statements, using only Mathlib. This is the file to read |
 | `Solution.lean` | The same statements, proved |
-| `HcnRankRecords/` | The proof: Ramanujan's shape (`Basic.lean`), `H` and the swaps (`RankRecords.lean`, `RankFormula.lean`), Lemma C and the large case (`RankLemmaC.lean`), the 87 numbers (`RankShort.lean`, `RankSmall.lean`, `RankHand.lean`, `HandCerts.lean`, `RankHandMain.lean`), the final bosses (`FinalBoss.lean`) |
+| `HcnRankRecords/` | The proof: Ramanujan's shape (`Basic.lean`), `H` and the swaps (`RankRecords.lean`, `RankFormula.lean`), Lemma C and the large case (`RankLemmaC.lean`), the 87 numbers (`RankShort.lean`, `RankSmall.lean`, `RankHand.lean`, `HandCerts.lean`, `RankHandMain.lean`), the check of the eleven by the shape of their exponents (`Shape.lean`), the final bosses (`FinalBoss.lean`) |
 | `PROOF.md` | The proof for people |
 | `scripts/gen_hand.py` | Generates `HandCerts.lean` and the table in `PROOF.md`. It reads the OEIS b-file of A002182 only to find the smaller numbers; Lean checks every certificate |
 
