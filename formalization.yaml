@@ -1,0 +1,115 @@
+version: v0.4
+project:
+  name: Highly composite numbers that are records of ordered factorizations
+  description: 'Let H(n) be the number of ordered factorizations of n into factors greater than 1 (OEIS
+    A074206). We prove that the numbers that are both highly composite and rank records (a larger H than
+    every smaller positive number) are exactly 1, 4, 6, 12, 24, 36, 48, 120, 240, 360 and 720. This answers
+    Question 9 of the 2019 version of Fink''s Recursively divisible numbers, which asked for the largest
+    number that is both highly composite and recursively highly composite and suggested 720 (his recursively
+    highly composite numbers are the rank records and 2). Deléglise, Hernane and Nicolas computed the rank records
+    up to about 5.6 x 10^26, and their Theorem 5 implies there are only finitely many, but they neither say so nor
+    give the list. The proof uses Ramanujan''s exponent shape, swaps of prime powers, and a
+    counting lemma, H(qm) ≤ (v_r(m)+1) H(rm) for a prime q not dividing m, which settles every largest prime
+    above 32; the rest is 87 numbers, each checked by the kernel. As a second result, starting from the
+    highly useful numbers (highly composite and highly nested, OEIS A181806) and taking record holders for
+    how many numbers of the previous round divide a number, the rank records that stay in every round are
+    exactly 1, 4, 12, 24, 48, 240 and 720. Novelty has not been established.'
+  authors:
+  - Thomas Hibbard
+  license: Apache-2.0
+  responsible_maintainers:
+  - Thomas Hibbard
+classification:
+  arxiv:
+  - math.NT
+  msc2020:
+  - 11A25
+  - 11A51
+  - 11N56
+sources:
+- title: Highly composite numbers that are records of ordered factorizations
+  type: original-proof
+  relationship: other
+  note: The proof is first presented here, as far as we know. The literature search was limited and is
+    described in README.md; novelty has not been established.
+- title: Recursively divisible numbers
+  authors:
+  - Thomas Fink
+  type: paper
+  relationship: background
+  note: Question 9 of version 1 (2019) asks for the largest number that is both highly composite and recursively
+    highly composite and suggests 720. Version 2 (2023) no longer lists the question.
+  author_endorsement: not-contacted
+  id: arXiv:1912.07979
+- title: Grandes valeurs et nombres champions de la fonction arithmétique de Kalmár
+  authors:
+  - M. Deléglise
+  - M. O. Hernane
+  - J.-L. Nicolas
+  type: paper
+  relationship: background
+  note: Their K-champions are the rank records. They compute the first 761 and list 40, which agree with our values
+    of H. Their Theorem 5 (exponents of large champions grow like log N) implies that only finitely many are highly
+    composite, which the paper does not state. Not used in the proof.
+  author_endorsement: not-contacted
+  id: doi:10.1016/j.jnt.2007.07.003
+- title: Highly composite numbers
+  authors:
+  - S. Ramanujan
+  type: paper
+  relationship: background
+  note: The exponent shape of highly composite numbers, proved in Lean here.
+  author_endorsement: n/a
+  location: Proc. London Math. Soc. (2) 14 (1915), 347–409
+- title: 'OEIS A181806: positive integers with more highly composite divisors than any smaller positive integer'
+  authors:
+  - Matthew Vandermast
+  type: other
+  relationship: background
+  note: The highly nested numbers, used in the second result.
+  author_endorsement: not-contacted
+  location: https://oeis.org/A181806
+related_formalizations:
+- id: https://github.com/TWildberger/jsp-000315-erdos381
+  relationship: adapts
+  note: Ramanujan's exponent-shape proof for highly composite numbers is adapted from this repository by Tyler
+    Wildberger and Anugya Sood (Apache-2.0), Palomar entry PALOMAR-2026-12-21-000089.
+status:
+  scope: The two theorems of Challenge.lean are fully proved.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+  - method: agent
+    models:
+    - Claude Opus 5.5
+    - Claude Opus 5.6
+    framework: Claude Code
+    tool_setup: Claude agents found the proofs, wrote the Lean code and wrote the texts, with Python for
+      searches and for generating the certificates.
+    cost:
+      wall_time: within two days
+      spend_usd: subscription-based
+      hardware: one laptop
+  notes: Thomas Hibbard asked the questions, decided the direction and takes responsibility for the repository.
+    The mathematics and the code were produced by AI agents.
+review:
+  status: agent-reviewed
+  reviewers:
+  - Separate Claude Opus 5.5 agents
+  notes: Adversarial reviews checked the statements against the definitions, rebuilt the proof and checked its
+    axioms, and recomputed every step and table of PROOF.md independently, including a brute-force check of the
+    theorem up to 1.2 million. The last review found no error in the mathematics or the Lean, and asked for
+    wording fixes, which were made. No mathematician has reviewed this work.
+alignment:
+  statements:
+  - source: README.md, Theorem
+    lean: HcnRankRecords.hcn_rankRecord_iff
+    module: Solution
+    status: proved
+  - source: README.md, A second result
+    lean: HcnRankRecords.finalBoss_iff
+    module: Solution
+    status: proved
+acknowledgements: Lean and Mathlib.

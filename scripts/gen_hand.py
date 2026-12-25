@@ -1,0 +1,157 @@
+# Generates the certificates in HcnRankRecords/HandCerts.lean (the per-prime argument).
+# Usage, from the repo root: python -I scripts/gen_hand.py b002182.txt
+# (b002182.txt is the OEIS b-file of A002182, https://oeis.org/A002182/b002182.txt)
+# It mirrors `searchAll` in RankHand.lean leaf by leaf, and prints the table for the write-up.
+# Lean checks every certificate; the OEIS b-file is used only to find witnesses.
+import sys, bisect, collections
+from math import comb
+from functools import lru_cache
+
+pr = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37]
+prc = [p for p in range(2, 400) if all(p % d for d in range(2, p))]
+eleven = {1, 4, 6, 12, 24, 36, 48, 120, 240, 360, 720}
+# The swap used for each largest prime P: divide by w (exponents over pr), multiply by the next prime.
+SWAPS = {23: [{5: 1, 11: 1}], 19: [{2: 2, 7: 1}], 17: [{2: 2, 7: 1}],
+         13: [{2: 1, 3: 2}, {3: 1, 7: 1}], 11: [{2: 1, 7: 1}, {3: 1, 5: 1}], 7: [{3: 1, 5: 1}]}
+
+def coordOK(L, i, a):
+    if a < 1: return False
+    for j in range(6):
+        if 2**j * pr[i] < pr[L] and not 2**j <= a: return False
+    for k in range(7):
+        if pr[L+1] < pr[i]**k and k <= a and not 2*(a-k+1) < a+1: return False
+    return True
+
+def val(ps, g):
+    v = 1
+    for p, a in zip(ps, g): v *= p**a
+    return v
+
+def dc(g):
+    d = 1
+    for a in g: d *= a + 1
+    return d
+
+@lru_cache(None)
+def Hs(e):
+    if not e: return 1
+    tot = 0
+    for k in range(1, sum(e) + 1):
+        for j in range(k + 1):
+            pp = 1
+            for a in e: pp *= comb(a+k-j-1, k-j-1) if k - j >= 1 else 0
+            tot += (-1)**j * comb(k, j) * pp
+    return tot
+
+def H(g): return Hs(tuple(sorted([a for a in g if a], reverse=True)))
+
+def vec(n):
+    g = []
+    for p in prc:
+        k = 0
+        while n % p == 0: n //= p; k += 1
+        g.append(k)
+    assert n == 1
+    while g and g[-1] == 0: g.pop()
+    return g
+
+hcn = sorted(int(l.split()[1]) for l in open(sys.argv[1]) if l.strip() and l[0] != '#')
+hcnset = set(hcn)
+assert Hs((2,)) == 2 and Hs((4, 2, 1)) == 1888 and Hs((4, 2, 1, 1)) == 20128
+Nt = 10**6
+Ht = [0] * (Nt + 1); Ht[1] = 1
+for d in range(1, Nt // 2 + 1):
+    h = Ht[d]
+    for m in range(2 * d, Nt + 1, d): Ht[m] += h
+best = [0] * (Nt + 1)
+bm = 1
+for n in range(2, Nt + 1):
+    best[n] = bm
+    if Ht[n] > Ht[bm]: bm = n
+
+def exact_witness(v, n):
+    hv = H(v)
+    t = max(i for i in range(len(v)) if v[i])
+    for r in range(1, 4):
+        if t - r + 1 < 1 or any(v[t-i] != 1 for i in range(r)): break
+        cut = 1
+        for i in range(r): cut *= pr[t-i]
+        base = list(v[:t-r+1])
+        for j in range(len(base)):
+            s = 0
+            while pr[j]**(s+1) < cut: s += 1
+            if s == 0: continue
+            g = base[:]; g[j] += s
+            if val(prc, g) < n and H(g) >= hv: return g
+    if n <= Nt:
+        m = best[n]; g = vec(m)
+        assert H(g) == Ht[m] and Ht[m] >= Ht[n] == hv
+        return g
+    raise Exception('no witness for %d' % n)
+
+def fmt(g):
+    return ' · '.join('%d^%d' % (p, a) if a > 1 else str(p) for p, a in zip(prc, g) if a) or '1'
+
+table = []
+def cert(L, v):
+    n = val(pr, v)
+    if n in eleven:
+        table.append((pr[L], n, 'answer', '')); return 'Cert.eleven', 'eleven'
+    P = pr[L]; N = pr[L+1]
+    for w in SWAPS.get(P, []):
+        g = list(v)
+        if all(g[pr.index(p)] >= t for p, t in w.items()):
+            for p, t in w.items(): g[pr.index(p)] -= t
+            g[L+1] += 1
+            if dc(g) >= dc(v):
+                assert val(pr, g) < n
+                while g and g[-1] == 0: g.pop()
+                return 'Cert.hcn [%s]' % ','.join(map(str, g)), 'swap'
+    if n not in hcnset:
+        h = hcn[bisect.bisect_left(hcn, n) - 1]
+        g = vec(h)
+        assert dc(g) >= dc(v) and h < n
+        table.append((P, n, 'fewer divisors than', '%d = %s' % (h, fmt(g))))
+        return 'Cert.hcn [%s]' % ','.join(map(str, g)), 'hcn'
+    g = exact_witness(v, n)
+    m = val(prc, g)
+    assert m < n and H(g) >= H(v)
+    table.append((P, n, 'fewer factorizations than', '%d = %s' % (m, fmt(g))))
+    return 'Cert.exact [%s]' % ','.join(map(str, g)), 'exact'
+
+out = []
+def searchL(L, k, pre, prev):
+    if k == 0:
+        v = [pre[t] if t < L else (1 if t == L else 0) for t in range(11)] + [0]
+        out.append(cert(L, v)); return
+    for a in range(prev + 1):
+        if coordOK(L, len(pre), a): searchL(L, k - 1, pre + [a], a)
+for L in range(11): searchL(L, L, [], 10)
+kinds = collections.Counter(x[1] for x in out)
+print(len(out), 'leaves', dict(kinds))
+for row in sorted(table): print(row)
+
+body = ',\n  '.join(x[0] for x in out)
+s = f'''module
+
+public import HcnRankRecords.RankHand
+
+@[expose] public section
+
+/-! Certificates for the {len(out)} numbers of `RankHand.searchAll`
+({', '.join('%s: %d' % kv for kv in sorted(kinds.items()))}; `swap` and `hcn` are both `Cert.hcn`).
+Generated by `scripts/gen_hand.py`. -/
+
+namespace RankHand
+open RankShort
+
+def certsH : List Cert := [
+  {body}]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem allHand : (searchAll certsH).isSome = true := by decide +kernel
+
+end RankHand
+'''
+open('HcnRankRecords/HandCerts.lean', 'w', encoding='utf8', newline='\n').write(s)
