@@ -241,15 +241,6 @@ theorem hcn_swap_exponents {n : ℕ} (hn : HUN.IsHCN n) (S : Finset ℕ) (hS : �
 def hstep (t : Array ℕ) (n : ℕ) : ℕ :=
   if n = 1 then 1 else ∑ d ∈ Finset.range n, if d ≠ 0 ∧ n % d = 0 then t.getD d 0 else 0
 
-/-- `htab k = #[H 0, H 1, ..., H k]`. -/
-def htab : ℕ → Array ℕ
-  | 0 => #[0]
-  | k + 1 => (htab k).push (hstep (htab k) (k + 1))
-
-theorem htab_size : ∀ k, (htab k).size = k + 1
-  | 0 => rfl
-  | k + 1 => by simp [htab, htab_size k]
-
 theorem H_zero : H 0 = 0 := by rw [H_eq (by norm_num)]; simp
 
 theorem hstep_eq {t : Array ℕ} {n : ℕ} (ht : ∀ d, d < n → t.getD d 0 = H d) :
@@ -269,35 +260,145 @@ theorem hstep_eq {t : Array ℕ} {n : ℕ} (ht : ∀ d, d < n → t.getD d 0 = H
   rw [hset]
   exact Finset.sum_congr rfl fun d hd => ht d (Nat.mem_properDivisors.mp hd).2
 
-theorem htab_getD : ∀ k i, i ≤ k → (htab k).getD i 0 = H i
-  | 0, i, hi => by
-    have : i = 0 := by omega
-    subst this; simp [htab, H_zero]
-  | k + 1, i, hi => by
-    have ih := htab_getD k
-    have hs := htab_size k
-    simp only [htab, Array.getD_eq_getD_getElem?, Array.getElem?_push, hs]
-    by_cases hik : i = k + 1
-    · subst hik
-      simp only [if_true, Option.getD_some]
-      exact hstep_eq (fun d hd => ih d (by omega))
-    · rw [if_neg hik]
-      have := ih i (by omega)
-      rwa [Array.getD_eq_getD_getElem?] at this
+/-- `H 0, H 1, …, H 720`, written out. `Ht_eq` proves the entries right, checking each against
+`hstep` in nine pieces so that no single kernel check is large. -/
+def Ht : Array ℕ := #[
+  0, 1, 1, 1, 2, 1, 3, 1, 4, 2, 3, 1, 8, 1, 3, 3, 8, 1, 8, 1,
+  8, 3, 3, 1, 20, 2, 3, 4, 8, 1, 13, 1, 16, 3, 3, 3, 26, 1, 3, 3,
+  20, 1, 13, 1, 8, 8, 3, 1, 48, 2, 8, 3, 8, 1, 20, 3, 20, 3, 3, 1,
+  44, 1, 3, 8, 32, 3, 13, 1, 8, 3, 13, 1, 76, 1, 3, 8, 8, 3, 13, 1,
+  48, 8, 3, 1, 44, 3, 3, 3, 20, 1, 44, 3, 8, 3, 3, 3, 112, 1, 8, 8,
+  26, 1, 13, 1, 20, 13, 3, 1, 76, 1, 13, 3, 48, 1, 13, 3, 8, 8, 3, 3,
+  132, 2, 3, 3, 8, 4, 44, 1, 64, 3, 13, 1, 44, 3, 3, 20, 20, 1, 13, 1,
+  44, 3, 3, 3, 208, 3, 3, 8, 8, 1, 44, 1, 20, 8, 13, 3, 44, 1, 3, 3,
+  112, 3, 48, 1, 8, 13, 3, 1, 132, 2, 13, 8, 8, 1, 13, 8, 48, 3, 3, 1,
+  176, 1, 13, 3, 20, 3, 13, 3, 8, 20, 13, 1, 256, 1, 3, 13, 26, 1, 44, 1,
+  76, 3, 3, 3, 44, 3, 3, 8, 48, 3, 75, 1, 8, 3, 3, 3, 252, 3, 3, 3,
+  44, 3, 13, 1, 112, 26, 3, 1, 44, 1, 13, 13, 20, 1, 44, 3, 8, 3, 13, 1,
+  368, 1, 8, 16, 8, 8, 13, 3, 20, 3, 20, 1, 176, 3, 3, 13, 128, 1, 13, 3,
+  44, 8, 3, 1, 132, 3, 13, 3, 8, 1, 132, 1, 48, 13, 3, 8, 44, 1, 3, 8,
+  132, 1, 13, 1, 8, 13, 13, 3, 544, 2, 13, 3, 8, 1, 44, 3, 20, 20, 3, 3,
+  176, 3, 3, 3, 48, 3, 44, 1, 44, 3, 13, 1, 132, 1, 3, 44, 8, 1, 13, 3,
+  256, 3, 13, 3, 208, 8, 3, 3, 20, 3, 75, 1, 8, 8, 3, 3, 368, 1, 8, 3,
+  44, 3, 44, 4, 20, 13, 3, 1, 44, 1, 44, 20, 112, 1, 13, 3, 8, 13, 3, 1,
+  604, 2, 3, 8, 44, 3, 13, 1, 48, 8, 13, 3, 44, 1, 13, 20, 20, 3, 132, 1,
+  44, 3, 3, 1, 576, 13, 3, 8, 8, 1, 75, 3, 76, 3, 3, 3, 176, 1, 3, 13,
+  208, 1, 13, 3, 8, 48, 13, 3, 132, 1, 13, 3, 8, 3, 44, 3, 112, 3, 13, 1,
+  308, 1, 3, 8, 20, 8, 13, 3, 8, 13, 13, 1, 768, 1, 13, 13, 8, 3, 13, 1,
+  132, 26, 13, 1, 44, 3, 3, 3, 256, 1, 176, 3, 8, 3, 3, 13, 132, 1, 3, 20,
+  44, 1, 75, 1, 48, 13, 3, 1, 176, 3, 13, 3, 20, 3, 13, 8, 44, 8, 3, 1,
+  976, 3, 3, 13, 26, 3, 112, 1, 20, 3, 44, 1, 44, 3, 13, 44, 48, 3, 13, 1,
+  76, 3, 3, 1, 604, 3, 13, 8, 8, 1, 75, 3, 256, 20, 3, 3, 44, 3, 13, 3,
+  132, 1, 44, 1, 8, 44, 3, 3, 368, 2, 13, 8, 44, 3, 13, 3, 20, 3, 3, 8,
+  604, 1, 3, 3, 112, 3, 75, 1, 8, 8, 44, 3, 132, 3, 3, 13, 8, 1, 44, 3,
+  368, 13, 3, 1, 44, 3, 3, 48, 20, 1, 75, 1, 44, 3, 13, 8, 1376, 1, 8, 3,
+  44, 3, 13, 3, 20, 44, 3, 1, 176, 3, 13, 3, 48, 1, 132, 13, 8, 3, 13, 1,
+  604, 1, 13, 8, 8, 8, 13, 1, 112, 13, 13, 3, 176, 1, 3, 13, 132, 1, 13, 1,
+  44, 20, 3, 3, 368, 8, 3, 13, 8, 3, 308, 1, 20, 3, 3, 3, 44, 8, 13, 8,
+  576, 1, 13, 1, 44, 13, 13, 1, 768, 3, 44, 13, 8, 1, 13, 3, 48, 8, 13, 1,
+  308, 1, 3, 13, 20, 13, 44, 3, 8, 3, 13, 3, 976, 1, 3, 76, 26, 1, 13, 3,
+  132, 3, 13, 1, 176, 3, 20, 3, 48, 3, 75, 1, 8, 44, 3, 3, 132, 3, 3, 3,
+  176, 1, 132, 3, 256, 13, 3, 3, 44, 1, 13, 8, 20, 3, 75, 13, 8, 3, 3, 1,
+  1888]
 
-/-- A Boolean check that `N` is a rank record. -/
-def recCheck (N : ℕ) : Bool :=
-  (List.range N).all (fun m => m == 0 || decide ((htab N).getD m 0 < (htab N).getD N 0))
+/-- Entries `s, …, s + c - 1` of `Ht` satisfy the recursion for `H`. -/
+def tabOK (s c : ℕ) : Bool :=
+  (List.range' s c).all (fun n => n == 0 || Ht.getD n 0 == hstep Ht n)
 
-theorem isRankRecord_of_check {N : ℕ} (h : recCheck N = true) : IsRankRecord N := by
+theorem tabOK_append {s c₁ c₂ : ℕ} (h₁ : tabOK s c₁ = true) (h₂ : tabOK (s + c₁) c₂ = true) :
+    tabOK s (c₁ + c₂) = true := by
+  unfold tabOK at *
+  rw [← List.range'_append_1, List.all_append, h₁, h₂]; rfl
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem tabOK_0 : tabOK 0 80 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem tabOK_80 : tabOK 80 80 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem tabOK_160 : tabOK 160 80 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem tabOK_240 : tabOK 240 80 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem tabOK_320 : tabOK 320 80 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem tabOK_400 : tabOK 400 80 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem tabOK_480 : tabOK 480 80 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem tabOK_560 : tabOK 560 80 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem tabOK_640 : tabOK 640 81 = true := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem tabOK_all : tabOK 0 721 = true := by
+  have h : tabOK 0 80 = true := tabOK_0
+  have h : tabOK 0 160 = true := tabOK_append h tabOK_80
+  have h : tabOK 0 240 = true := tabOK_append h tabOK_160
+  have h : tabOK 0 320 = true := tabOK_append h tabOK_240
+  have h : tabOK 0 400 = true := tabOK_append h tabOK_320
+  have h : tabOK 0 480 = true := tabOK_append h tabOK_400
+  have h : tabOK 0 560 = true := tabOK_append h tabOK_480
+  have h : tabOK 0 640 = true := tabOK_append h tabOK_560
+  have h : tabOK 0 721 = true := tabOK_append h tabOK_640
+  exact h
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem Ht_eq : ∀ n, n ≤ 720 → Ht.getD n 0 = H n := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    intro hn
+    rcases Nat.eq_zero_or_pos n with rfl | hpos
+    · rw [H_zero]; rfl
+    have hall := tabOK_all
+    unfold tabOK at hall
+    rw [List.all_eq_true] at hall
+    have := hall n (List.mem_range'_1.mpr ⟨by omega, by omega⟩)
+    simp only [Bool.or_eq_true, beq_iff_eq] at this
+    rcases this with h0 | heq
+    · omega
+    · rw [heq]; exact hstep_eq fun d hd => ih d hd (by omega)
+
+/-- A Boolean check that `N` is a rank record with `H N = top`. -/
+def recOK (N top : ℕ) : Bool :=
+  Ht.getD N 0 == top && (Ht.toList.take N).all (fun x => Nat.blt x top)
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem isRankRecord_of_recOK {N top : ℕ} (hN : N ≤ 720) (h : recOK N top = true) :
+    IsRankRecord N := by
   intro m hm hmN
-  unfold recCheck at h
-  rw [List.all_eq_true] at h
-  have := h m (List.mem_range.mpr hmN)
-  simp only [Bool.or_eq_true, beq_iff_eq, decide_eq_true_eq] at this
-  rcases this with h0 | hlt
-  · omega
-  · rwa [htab_getD N m hmN.le, htab_getD N N le_rfl] at hlt
+  unfold recOK at h
+  simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at h
+  obtain ⟨htop, hall⟩ := h
+  have hsize : Ht.size = 721 := rfl
+  have hmem : Ht.toList[m]'(by simp; omega) ∈ Ht.toList.take N :=
+    List.mem_iff_getElem.mpr ⟨m, by simp; omega, by simp⟩
+  have hlt := hall _ hmem
+  rw [Nat.blt_eq] at hlt
+  have hm' : Ht.getD m 0 = Ht.toList[m]'(by simp; omega) := by
+    simp [Array.getD_eq_getD_getElem?, hsize, show m < 721 by omega]
+  rw [← Ht_eq m (by omega), ← Ht_eq N hN, htop, hm']
+  exact hlt
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
@@ -305,9 +406,19 @@ set_option maxHeartbeats 0 in
 theorem rankRecords_eleven : ∀ n ∈ ({1, 4, 6, 12, 24, 36, 48, 120, 240, 360, 720} : Finset ℕ),
     IsRankRecord n := by
   intro n hn
-  apply isRankRecord_of_check
   simp only [Finset.mem_insert, Finset.mem_singleton] at hn
-  rcases hn with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide +kernel
+  rcases hn with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact isRankRecord_of_recOK (top := 1) (by norm_num) (by decide +kernel)
+  · exact isRankRecord_of_recOK (top := 2) (by norm_num) (by decide +kernel)
+  · exact isRankRecord_of_recOK (top := 3) (by norm_num) (by decide +kernel)
+  · exact isRankRecord_of_recOK (top := 8) (by norm_num) (by decide +kernel)
+  · exact isRankRecord_of_recOK (top := 20) (by norm_num) (by decide +kernel)
+  · exact isRankRecord_of_recOK (top := 26) (by norm_num) (by decide +kernel)
+  · exact isRankRecord_of_recOK (top := 48) (by norm_num) (by decide +kernel)
+  · exact isRankRecord_of_recOK (top := 132) (by norm_num) (by decide +kernel)
+  · exact isRankRecord_of_recOK (top := 368) (by norm_num) (by decide +kernel)
+  · exact isRankRecord_of_recOK (top := 604) (by norm_num) (by decide +kernel)
+  · exact isRankRecord_of_recOK (top := 1888) (by norm_num) (by decide +kernel)
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
