@@ -101,7 +101,8 @@ review:
   notes: Adversarial reviews checked the statements against the definitions, rebuilt the proof and checked its
     axioms, and recomputed every step and table of PROOF.md independently, including a brute-force check of the
     theorem up to 1.2 million. The last review found no error in the mathematics or the Lean, and asked for
-    wording fixes, which were made. No mathematician has reviewed this work.
+    wording fixes, which were made. A further review checked the shape argument (Shape.lean), which replaced
+    two brute-force checks, and found no error. No mathematician has reviewed this work.
 alignment:
   statements:
   - source: README.md, Theorem

@@ -16,7 +16,7 @@ larger exponent on the smaller prime makes the number smaller.
 
 So when we check that `N` beats every smaller number, on `H` or on divisors, only the smaller
 numbers with non-increasing exponents along 2, 3, 5, … need to be checked. Below 720 these are
-the numbers `2^a 3^b 5^c 7^d` with `a ≥ b ≥ c ≥ d`, a few dozen of them (`shapeOK`). This is how
+the numbers `2^a 3^b 5^c 7^d` with `a ≥ b ≥ c ≥ d`, 33 of them (`shapeOK`). This is how
 `rankRecords_eleven` and `hcn_eleven` check the eleven numbers.
 -/
 
@@ -223,7 +223,7 @@ theorem eleven_of_shape {N : ℕ} {eN : List ℕ} (hN720 : N ≤ 720) (hlen : eN
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-/-- The eleven are highly composite rank records: each beats the few dozen smaller numbers with
+/-- The eleven are highly composite rank records: each beats the smaller numbers (at most 33) with
 sorted exponents (kernel computation), hence every smaller number. -/
 theorem eleven_hcn_rankRecord :
     ∀ n ∈ ({1, 4, 6, 12, 24, 36, 48, 120, 240, 360, 720} : Finset ℕ),

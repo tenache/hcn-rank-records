@@ -98,7 +98,7 @@ at least as many ordered factorizations (so it is not a rank record):
 
 Together with 1, 4 and 36, this gives the eleven, which are all highly composite rank records
 (`eleven_hcn_rankRecord`). To check that one of them beats every smaller number, on divisors
-and on `H`, only a few dozen smaller numbers are needed. Both counts depend only on the exponents,
+and on `H`, only 33 smaller numbers are needed. Both counts depend only on the exponents,
 not on which primes carry them, and moving a larger exponent onto a smaller prime gives a smaller
 number with the same counts. So the first number to reach any value has exponents that go down
 along 2, 3, 5, 7, …; below 720 these are the numbers `2^a 3^b 5^c 7^d` with `a ≥ b ≥ c ≥ d`. ∎
