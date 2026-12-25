@@ -7,8 +7,8 @@ project:
     Question 9 of the 2019 version of Fink''s Recursively divisible numbers, which asked for the largest
     number that is both highly composite and recursively highly composite and suggested 720 (his recursively
     highly composite numbers are the rank records and 2). Deléglise, Hernane and Nicolas computed the rank records
-    up to about 5.6 x 10^26, and their Theorem 5 implies there are only finitely many, but they neither say so nor
-    give the list. The proof uses Ramanujan''s exponent shape, swaps of prime powers, and a
+    up to about 5.6 x 10^26, and their Theorem 5 implies that only finitely many of them are also highly composite,
+    but they neither say so nor give the list. The proof uses Ramanujan''s exponent shape, swaps of prime powers, and a
     counting lemma, H(qm) ≤ (v_r(m)+1) H(rm) for a prime q not dividing m, which settles every largest prime
     above 32; the rest is 87 numbers, each checked by the kernel. As a second result, starting from the
     highly useful numbers (highly composite and highly nested, OEIS A181806) and taking record holders for
